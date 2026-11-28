@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>コソリ設定ノート</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 台所の手帳。気取らず、ぱっと見て数字が読める。
+   IDEA: 本体の操作パネル表示。各メニューが「出力・時間」の表示窓を持つカード。
+   PICTURE: 一覧そのもの。大きな出力と分数、工程を矢印でつないだ帯。
+   COLOUR/TYPE: 白地＋トマト赤(加熱)＋炭色(バスケット)＋からし色(ひっくり返す)。Zen Maru Gothic。
+   LAYOUT: 上に検索とカテゴリ、下にカードのグリッド。編集はシート型ダイアログ。 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#17161a);--ink:light-dark(#22201e,#f1eeea);--sub:light-dark(#6d6862,#a9a39b);
+--line:light-dark(#e8e3dd,#34313a);--card:light-dark(#ffffff,#211f25);
+--red:light-dark(#d23f26,#ff6a4d);--redbg:light-dark(#fbe7e2,#3a211c);--coal:light-dark(#2b2a28,#0e0d10);
+--mus:light-dark(#b88400,#f2b705);--musbg:light-dark(#fff3cf,#3a3018)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--coal);color:#f6f2ec;padding:22px max(5vw,16px) 18px}
+.top{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(26px,4vw,36px);line-height:1.05;font-weight:900}
+h1 small{display:block;font-size:14px;font-weight:500;color:#bdb6ad;margin-top:6px}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-weight:700}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.del{color:var(--red);border-color:var(--red);background:transparent}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.chip:focus-visible,.card:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
+.tools{max-width:1240px;margin:18px auto 0;display:grid;gap:12px}
+.search{width:100%;min-height:48px;border-radius:14px;border:0;padding:0 16px;font-size:16px;background:#f6f2ec;color:#22201e}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:36px;padding:0 14px;border-radius:999px;border:1.5px solid #55514c;background:transparent;color:#f6f2ec;cursor:pointer;font-size:14px}
+.chip[aria-pressed=true]{background:#f6f2ec;color:#22201e;border-color:#f6f2ec}
+main{max-width:1240px;margin:auto;padding:20px max(5vw,16px) 60px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px;color:var(--sub);font-size:14px}
+.bar select{min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);padding:0 10px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:12px;cursor:pointer;text-align:left}
+.card:hover{border-color:var(--red)}
+.ch{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.ch h2{margin:0;font-size:21px;line-height:1.2}
+.fav{border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--line);padding:4px;min-width:36px;min-height:36px}
+.fav.on{color:var(--mus)}
+.panel{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:end;background:var(--coal);color:#fff;border-radius:14px;padding:12px 16px}
+.mode{grid-column:1/-1;font-size:13px;color:#ffb3a3;font-weight:700}
+.big{font-size:clamp(30px,6vw,38px);font-weight:900;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.big u{text-decoration:none;font-size:16px;font-weight:700;margin-left:2px;color:#cfc8bf}
+.tot{justify-self:end}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.seg{background:var(--redbg);color:var(--red);border-radius:8px;padding:3px 10px;font-weight:700;white-space:nowrap}
+.act{background:var(--musbg);color:var(--mus);border-radius:8px;padding:3px 10px;font-weight:700;white-space:nowrap}
+.arr{color:var(--sub)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--sub)}
+.tag{border:1px solid var(--line);border-radius:999px;padding:1px 10px}
+.note{font-size:14px;color:var(--sub);margin:0;white-space:pre-wrap}
+.empty{padding:48px 16px;text-align:center;color:var(--sub);border:2px dashed var(--line);border-radius:20px}
+.status{font-size:13px;color:var(--sub)}
+dialog{border:0;border-radius:22px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink);max-height:92vh}
+dialog::backdrop{background:rgba(20,18,16,.55)}
+form{padding:22px;display:grid;gap:14px}
+form h3{margin:0;font-size:22px}
+label{display:grid;gap:4px;font-size:14px;font-weight:700}
+.in{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px;font-weight:500}
+textarea.in{padding:10px 12px;min-height:72px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.steps{display:grid;gap:8px}
+.st{display:grid;grid-template-columns:5.5em 1fr 44px;gap:8px;align-items:center}
+.st .x{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:none;cursor:pointer}
+.hint{font-size:13px;color:var(--sub);font-weight:500;margin:0}
+.foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
+.foot div{display:flex;gap:10px;margin-left:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--coal);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(max-width:600px){.row2{grid-template-columns:1fr}.foot div{margin-left:0}#addBtn{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:5;min-height:56px;padding:0 22px;box-shadow:0 6px 20px rgba(0,0,0,.3)}main{padding-bottom:110px}header{padding-top:16px}.grid{gap:12px}.toast{bottom:90px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>コソリ設定ノート<small>いつもの出力と時間を、すぐ見られるように</small></h1>
+    <button class="btn pri" id="addBtn" type="button">＋ メニューを追加</button>
+  </div>
+  <div class="tools">
+    <input class="search" id="q" type="search" placeholder="料理名・素材・メモで検索（例：鶏、春巻き）" aria-label="検索">
+    <div class="chips" id="chips" role="group" aria-label="カテゴリで絞り込み"></div>
+  </div>
+</header>
+<main>
+  <div class="bar">
+    <span id="count"></span>
+    <span class="status" id="status">読み込み中…</span>
+    <select id="sort" aria-label="並び順">
+      <option value="fav">お気に入り順</option>
+      <option value="name">名前順</option>
+      <option value="new">更新が新しい順</option>
+      <option value="time">時間が短い順</option>
+    </select>
+  </div>
+  <div class="grid" id="list"></div>
+</main>
+
+<dialog id="dlg">
+  <form id="f" novalidate>
+    <h3 id="ft">メニューを追加</h3>
+    <label>料理名<input class="in" id="fName" required maxlength="40"></label>
+    <div class="row2">
+      <label>モード<input class="in" id="fMode" list="modes" placeholder="ノンフライ"></label>
+      <label>出力（W）<input class="in" id="fTemp" type="number" inputmode="numeric" min="0" max="3000" step="5"></label>
+    </div>
+    <datalist id="modes"><option>ノンフライ</option><option>グリル</option><option>ロースト</option><option>ベイク</option><option>冷凍食品</option><option>温め直し</option><option>乾燥</option></datalist>
+    <div>
+      <label style="margin-bottom:6px">加熱工程</label>
+      <div class="steps" id="steps"></div>
+      <p class="hint">工程のあいだの作業（ひっくり返す、揺する など）を入れられます。</p>
+      <button class="btn" id="addStep" type="button" style="margin-top:8px">＋ 工程を足す</button>
+    </div>
+    <label>カテゴリ（読点・スペース区切り）<input class="in" id="fTags" placeholder="肉、鶏肉、揚げ物"></label>
+    <label>量・下ごしらえ<input class="in" id="fAmt" placeholder="例：もも肉1枚（300g）、皮目を下に"></label>
+    <label>メモ<textarea class="in" id="fNote" placeholder="焼き色が薄いときは+1分 など"></textarea></label>
+    <div class="foot">
+      <button class="btn del" id="delBtn" type="button">削除</button>
+      <div><button class="btn" id="cancel" type="button">やめる</button><button class="btn pri" type="submit">保存</button></div>
+    </div>
+  </form>
+</dialog>
+<dialog id="cdlg"><form id="cf"><h3>削除しますか？</h3><p id="cmsg" style="margin:0"></p>
+  <div class="foot"><div><button class="btn" id="cno" type="button">やめる</button><button class="btn pri" type="submit">削除する</button></div></div></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SEED=[
+ {name:'チキンソテー',mode:'グリル',temp:220,steps:[{min:14,then:''}],tags:['肉','鶏肉'],amount:'鶏もも肉',note:'',fav:false},
+ {name:'唐揚げ',mode:'ノンフライ',temp:210,steps:[{min:14,then:''}],tags:['肉','鶏肉','揚げ物'],amount:'',note:'',fav:false},
+ {name:'春巻き',mode:'ノンフライ',temp:210,steps:[{min:7,then:'ひっくり返す'},{min:5,then:''}],tags:['揚げ物'],amount:'',note:'',fav:false},
+ {name:'ポークソテー',mode:'グリル',temp:205,steps:[{min:5,then:'ひっくり返す'},{min:3,then:''}],tags:['肉','豚肉'],amount:'',note:'',fav:false}
+];
+let items=[],db=null,col=null,local=false,cat='',editing=null;
+const LK='cosori-notes-v1';
+const total=m=>(m.steps||[]).reduce((a,s)=>a+(+s.min||0),0);
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)};
+
+function render(){
+  const tags=[...new Set(items.flatMap(m=>m.tags||[]))].sort((a,b)=>a.localeCompare(b,'ja'));
+  if(cat&&!tags.includes(cat))cat='';
+  $('#chips').innerHTML=['',...tags].map(t=>`<button type="button" class="chip" data-t="${esc(t)}" aria-pressed="${t===cat}">${t?esc(t):'すべて'}</button>`).join('');
+  const q=$('#q').value.trim().toLowerCase().split(/[\s　]+/).filter(Boolean);
+  let v=items.filter(m=>(!cat||(m.tags||[]).includes(cat))&&q.every(w=>[m.name,m.mode,m.amount,m.note,...(m.tags||[])].join(' ').toLowerCase().includes(w)));
+  const s=$('#sort').value,nm=(a,b)=>String(a.name).localeCompare(String(b.name),'ja');
+  v.sort(s==='name'?nm:s==='new'?(a,b)=>(b.updated||0)-(a.updated||0):s==='time'?(a,b)=>total(a)-total(b)||nm(a,b):(a,b)=>(b.fav?1:0)-(a.fav?1:0)||nm(a,b));
+  $('#count').textContent=`${v.length}件 / 全${items.length}件`;
+  $('#list').innerHTML=v.length?v.map(m=>{
+    const st=m.steps||[];
+    const flow=st.length>1?`<div class="flow">${st.map((x,i)=>`<span class="seg">${esc(x.min)}分</span>${i<st.length-1?`<span class="arr">→</span>${x.then?`<span class="act">↻ ${esc(x.then)}</span><span class="arr">→</span>`:''}`:''}`).join('')}</div>`:'';
+    return `<article class="card" tabindex="0" data-id="${esc(m.id)}">
+      <div class="ch"><h2>${esc(m.name)}</h2><button type="button" class="fav ${m.fav?'on':''}" data-fav="${esc(m.id)}" aria-label="お気に入り" aria-pressed="${!!m.fav}">★</button></div>
+      <div class="panel"><span class="mode">${esc(m.mode||'モード未設定')}</span>
+        <span class="big">${m.temp?esc(m.temp):'—'}<u>W</u></span><span class="big tot">${total(m)}<u>分</u></span></div>
+      ${flow}
+      ${m.amount?`<p class="note">量：${esc(m.amount)}</p>`:''}
+      ${m.note?`<p class="note">${esc(m.note)}</p>`:''}
+      ${(m.tags||[]).length?`<div class="meta">${m.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
+    </article>`}).join(''):`<div class="empty">${items.length?'条件に合うメニューがありません。':'まだメニューがありません。「＋ メニューを追加」から登録できます。'}</div>`;
+}
+
+function stepRow(s,last){
+  return `<div class="st"><input class="in sm" type="number" inputmode="numeric" min="0" max="120" step="0.5" value="${esc(s.min??'')}" aria-label="分"><input class="in sa" list="acts" value="${esc(s.then||'')}" placeholder="${last?'（最後の工程）':'このあと：ひっくり返す'}" aria-label="このあとの作業"><button type="button" class="x" aria-label="工程を削除">×</button></div>`;
+}
+function drawSteps(st){$('#steps').innerHTML=st.map((s,i)=>stepRow(s,i===st.length-1)).join('')+'<datalist id="acts"><option>ひっくり返す</option><option>揺する</option><option>上下を入れ替える</option><option>タレを塗る</option></datalist>'}
+function readSteps(){return [...document.querySelectorAll('#steps .st')].map(r=>({min:+r.querySelector('.sm').value||0,then:r.querySelector('.sa').value.trim()})).filter(s=>s.min>0)}
+
+function openEdit(m){
+  editing=m||null;
+  $('#ft').textContent=m?'メニューを編集':'メニューを追加';
+  $('#fName').value=m?.name||'';$('#fMode').value=m?.mode||'';$('#fTemp').value=m?.temp||200;
+  $('#fTags').value=(m?.tags||(cat?[cat]:[])).join('、');$('#fAmt').value=m?.amount||'';$('#fNote').value=m?.note||'';
+  drawSteps(m?.steps?.length?m.steps:[{min:'',then:''}]);
+  $('#delBtn').hidden=!m;$('#dlg').showModal();$('#fName').focus();
+}
+
+async function save(m){
+  m.updated=Date.now();
+  if(local){const i=items.findIndex(x=>x.id===m.id);i<0?items.push(m):items[i]=m;persist();render();return}
+  const {id,...body}=m;await col.doc(id).set(body);
+}
+async function remove(id){
+  if(local){items=items.filter(x=>x.id!==id);persist();render();return}
+  await col.doc(id).delete();
+}
+function persist(){try{localStorage.setItem(LK,JSON.stringify(items))}catch(e){}}
+const newId=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+function useLocal(why){
+  if(local)return;local=true;
+  try{items=JSON.parse(localStorage.getItem(LK)||'null')}catch(e){items=null}
+  if(!Array.isArray(items)){items=SEED.map(x=>({...x,id:newId(),updated:Date.now()}));persist()}
+  $('#status').textContent=why;render();
+}
+
+$('#addBtn').onclick=()=>openEdit();
+$('#cancel').onclick=()=>$('#dlg').close();
+$('#addStep').onclick=()=>{const st=readSteps();st.push({min:'',then:''});drawSteps(st.length?st:[{min:'',then:''}])};
+$('#steps').addEventListener('click',e=>{if(e.target.classList.contains('x')){e.target.closest('.st').remove();if(!$('#steps .st'))drawSteps([{min:'',then:''}])}});
+$('#f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const steps=readSteps();if(steps.length)steps[steps.length-1].then='';
+  const m={...(editing||{id:newId(),fav:false}),name:$('#fName').value.trim(),mode:$('#fMode').value.trim(),temp:+$('#fTemp').value||null,
+    steps,tags:[...new Set($('#fTags').value.split(/[、,，\s　]+/).map(t=>t.trim()).filter(Boolean))],amount:$('#fAmt').value.trim(),note:$('#fNote').value.trim()};
+  if(!m.name){$('#fName').focus();toast('料理名を入れてください');return}
+  $('#dlg').close();
+  try{await save(m);toast('保存しました')}catch(err){toast('保存できませんでした')}
+});
+$('#delBtn').onclick=()=>{$('#cmsg').textContent=`「${editing.name}」を削除します。元に戻せません。`;$('#cdlg').showModal()};
+$('#cno').onclick=()=>$('#cdlg').close();
+$('#cf').addEventListener('submit',async e=>{e.preventDefault();$('#cdlg').close();$('#dlg').close();try{await remove(editing.id);toast('削除しました')}catch(err){toast('削除できませんでした')}});
+$('#list').addEventListener('click',async e=>{
+  const f=e.target.closest('[data-fav]');
+  if(f){const m=items.find(x=>x.id===f.dataset.fav);if(m){try{await save({...m,fav:!m.fav})}catch(err){toast('保存できませんでした')}}return}
+  const c=e.target.closest('.card');if(c)openEdit(items.find(x=>x.id===c.dataset.id));
+});
+$('#list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('card'))e.target.click()});
+$('#chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){cat=cat===c.dataset.t?'':c.dataset.t;render()}});
+$('#q').addEventListener('input',render);
+$('#sort').addEventListener('change',()=>{try{localStorage.setItem(LK+'-sort',$('#sort').value)}catch(e){};render()});
+try{const s=localStorage.getItem(LK+'-sort');if(s)$('#sort').value=s}catch(e){}
+render();
+
+useLocal('この端末のブラウザ内に保存しています');
+}
+</script>
+</body>
+</html>
